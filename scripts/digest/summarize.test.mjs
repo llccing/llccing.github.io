@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   describeResponseShape,
   extractResponseText,
+  linkifyBody,
 } from "./summarize.mjs";
 
 describe("digest model response extraction", () => {
@@ -79,5 +80,33 @@ describe("digest model response extraction", () => {
       "object=job keys=[id,object,status] choices=absent output=absent"
     );
     expect(describeResponseShape(response)).not.toContain("secret-id");
+  });
+});
+
+describe("digest citation linkification", () => {
+  const indexed = [
+    { sourceLabel: "Angular blog", url: "https://blog.angular.dev/a" },
+    { sourceLabel: "Simon Willison", url: "https://simonwillison.net/b" },
+  ];
+
+  it("replaces a citation with a clickable source name", () => {
+    expect(linkifyBody("改了什么。[2]", indexed)).toBe(
+      "改了什么。[Simon Willison](https://simonwillison.net/b)"
+    );
+  });
+
+  it("links every citation when one bullet cites two items", () => {
+    expect(linkifyBody("两件事。[1][2]", indexed)).toBe(
+      "两件事。[Angular blog](https://blog.angular.dev/a)[Simon Willison](https://simonwillison.net/b)"
+    );
+  });
+
+  it("leaves an out-of-range citation untouched instead of inventing a link", () => {
+    expect(linkifyBody("越界引用。[9]", indexed)).toBe("越界引用。[9]");
+  });
+
+  it("does not rewrite markdown links the model was told not to emit", () => {
+    const body = "见 [文档](https://example.com/x) 一节。[1]";
+    expect(linkifyBody(body, indexed)).toContain("[文档](https://example.com/x)");
   });
 });
