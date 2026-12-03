@@ -38,15 +38,31 @@ function asArray(value) {
   return Array.isArray(value) ? value : [value];
 }
 
+/**
+ * One retry on transport failure. Feeds intermittently drop connections or
+ * answer 5xx under burst load, and a single failure silently narrows the
+ * digest, so a cheap retry is worth more than the extra request.
+ */
 async function fetchText(url, headers = {}) {
-  const res = await fetch(url, {
-    headers: { "user-agent": USER_AGENT, ...headers },
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-  });
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} ${res.statusText}`);
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        headers: { "user-agent": USER_AGENT, ...headers },
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      }
+      return await res.text();
+    } catch (error) {
+      lastError = error;
+      // A 4xx will not change on retry; a dropped connection might.
+      if (/^HTTP 4/.test(error.message)) break;
+      await new Promise(resolve => setTimeout(resolve, 600));
+    }
   }
-  return res.text();
+  throw lastError;
 }
 
 async function fetchGithubReleases(source) {
