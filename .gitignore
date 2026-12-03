@@ -22,6 +22,11 @@ pnpm-debug.log*
 .env
 .env.production
 
+# local agent workspace: .workbuddy stores machine-specific state, including a
+# copy of the browser cookie database used by the X digest and generated credential
+# files. Never commit it.
+.workbuddy/
+
 # local Claude Code permission cache (machine-specific)
 .claude/settings.local.json
 

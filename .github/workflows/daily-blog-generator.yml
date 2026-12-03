@@ -1,12 +1,10 @@
 name: Daily Tech Digest
 
 on:
-  schedule:
-    # 02:00 UTC = 10:00 Asia/Shanghai. The generator anchors the entry date to
-    # Shanghai time, so this lands the digest on the correct local day.
-    - cron: "0 2 * * *"
-
-  # Manual trigger for testing. --force lets a re-run overwrite today's entry.
+  # The daily digest is generated on the author's machine, not here: the
+  # `x` domain is fed from a logged-in X timeline, which CI cannot reach, and a
+  # CI run would publish an entry that silently lacks it. Dispatch stays
+  # available so a missed day can still be backfilled by hand.
   workflow_dispatch:
     inputs:
       date:
