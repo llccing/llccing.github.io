@@ -11,6 +11,11 @@
  *   node scripts/digest/generate.mjs --dry-run    # fetch + dedupe only, no model call
  *   node scripts/digest/generate.mjs --force      # overwrite today's entry
  *   node scripts/digest/generate.mjs --date 2026-08-28 # backfill a specific date
+ *   node scripts/digest/generate.mjs --x          # add the X timeline domain
+ *
+ * `--x` reads the local bird CLI run instead of fetching anything, so it only
+ * works on the machine holding the X session cookie and is incompatible with
+ * DIGEST_BACKEND=worker (the Worker would summarize without those items).
  *
  * Env: AI_API_KEY, AI_BASE_URL, AI_MODEL, GITHUB_TOKEN (optional, raises rate limit)
  */
@@ -21,11 +26,13 @@ import { SOURCES, DOMAIN_LABELS } from "./sources.mjs";
 import { fetchAll } from "./fetch.mjs";
 import { loadSeenUrls, loadDigestItems, filterNew, applyCaps, DIGEST_DIR } from "./state.mjs";
 import { summarize, renderSources } from "./summarize.mjs";
+import { loadXItems } from "./x-source.mjs";
 import { runWorkerDigest } from "./worker-client.mjs";
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const FORCE = process.argv.includes("--force");
 const OFFLINE = process.argv.includes("--offline");
+const WITH_X = process.argv.includes("--x");
 const WORKER = process.env.DIGEST_BACKEND === "worker";
 
 function requestedDate() {
@@ -158,14 +165,38 @@ async function main() {
 
   console.log(`Fetched ${fetched.length} items from ${SOURCES.length - failures.length}/${SOURCES.length} sources`);
 
-  if (fetched.length === 0 && preservedItems.length === 0) {
+  if (WITH_X && WORKER) {
+    throw new Error(
+      "--x cannot be combined with DIGEST_BACKEND=worker: the Worker summarizes its own items and cannot see the local X timeline"
+    );
+  }
+
+  const xResult = WITH_X ? loadXItems(dateStr) : { items: [], source: "" };
+  if (WITH_X) console.log(`X: ${xResult.items.length} item(s) from ${xResult.source}`);
+
+  if (fetched.length === 0 && preservedItems.length === 0 && xResult.items.length === 0) {
     console.log("No items fetched from any source. Nothing to do.");
     return;
   }
 
   const candidates = workerResult ? fetched : filterNew(fetched, seen);
   const fresh = workerResult ? fetched : applyCaps(candidates);
-  const merged = workerResult ? fetched : [...preservedItems, ...fresh];
+
+  // `--force` restores preserved items by parsing the existing Markdown, which
+  // carries no summary text. Prefer the freshly loaded copy of the same URL —
+  // from the feeds, or from the X run — so the model still gets source material;
+  // keep the parsed record only when neither still returns that URL.
+  const fetchedByUrl = new Map(fetched.map(item => [item.url, item]));
+  const xByUrl = new Map(xResult.items.map(item => [item.url, item]));
+  const restored = preservedItems.map(
+    item => fetchedByUrl.get(item.url) ?? xByUrl.get(item.url) ?? item
+  );
+
+  // X items are not part of the seen set (they are not fetched here), so a
+  // --force re-run would otherwise append a second copy of every pick.
+  const alreadyCited = new Set(restored.map(item => item.url));
+  const xItems = xResult.items.filter(item => !alreadyCited.has(item.url));
+  const merged = (workerResult ? fetched : [...restored, ...fresh]).concat(xItems);
 
   console.log(
     `Preserved: ${preservedItems.length}; new: ${candidates.length} → ${fresh.length} kept after caps`

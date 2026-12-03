@@ -29,7 +29,13 @@ export const LOCALE = {
  * and folding it into a general frontend bucket would bury its signal under
  * React and Vue release churn.
  */
-export const DIGEST_DOMAINS = ["angular", "web", "ai", "fullstack"] as const;
+export const DIGEST_DOMAINS = [
+  "angular",
+  "web",
+  "ai",
+  "fullstack",
+  "x",
+] as const;
 
 export type DigestDomain = (typeof DIGEST_DOMAINS)[number];
 
@@ -38,6 +44,7 @@ export const DIGEST_DOMAIN_LABELS: Record<DigestDomain, string> = {
   web: "Web / 框架",
   ai: "AI",
   fullstack: "全栈 / 运行时",
+  x: "X / 时间线",
 };
 
 export const LOGO_IMAGE = {

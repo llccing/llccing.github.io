@@ -1,7 +1,7 @@
 /**
  * Digest source registry.
  *
- * Every source declares which domain it feeds. The four domains here are the
+ * Every source declares which domain it feeds. The domains here are the
  * authority for the script side; src/content/config.ts declares the same set for
  * the Astro schema and the two must stay in sync.
  *
@@ -30,13 +30,16 @@
  * high-volume blogs get a narrow one.
  */
 
-export const DOMAINS = ["angular", "web", "ai", "fullstack"];
+export const DOMAINS = ["angular", "web", "ai", "fullstack", "x"];
 
 export const DOMAIN_LABELS = {
   angular: "Angular",
   web: "Web / 框架",
   ai: "AI",
   fullstack: "全栈 / 运行时",
+  // Fed by x-source.mjs, not by a feed in SOURCES: X has no public API for a
+  // personal timeline, so these items come from the local bird CLI run.
+  x: "X / 时间线",
 };
 
 /** No single domain may crowd out the rest, however busy its feeds are. */
