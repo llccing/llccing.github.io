@@ -8,6 +8,7 @@ export interface Props {
     | "posts"
     | "projects"
     | "digest"
+    | "domain"
     | "tags"
     | "radio"
     | "about"
@@ -87,6 +88,14 @@ const { activeNav } = Astro.props;
               class={activeNav === "digest" ? "nav-link is-active" : "nav-link"}
             >
               Digest
+            </a>
+          </li>
+          <li>
+            <a
+              href="/domain/"
+              class={activeNav === "domain" ? "nav-link is-active" : "nav-link"}
+            >
+              Domain
             </a>
           </li>
           <li>

@@ -34,20 +34,20 @@ const total = groups.reduce((sum, g) => sum + g.sources.length, 0);
 ---
 
 <Layout
-  title={`${label} 简报 | ${SITE.title}`}
+  title={`${label} · 领域 | ${SITE.title}`}
   description={`${label} 领域的技术动态时间线，共 ${total} 条`}
 >
-  <Header activeNav="digest" />
+  <Header activeNav="domain" />
   <Main
     pageTitle={`${label} · 简报时间线`}
-    pageDesc={`按日期倒序，共 ${total} 条动态。`}
+    pageDesc={`按日期倒序，共 ${total} 条动态，覆盖 ${groups.length} 天。`}
   >
     <ul class="chip-row domain-switch">
       {
         DIGEST_DOMAINS.map(d => (
           <li>
             <a
-              href={`/digest/domain/${d}/`}
+              href={`/domain/${d}/`}
               class={d === domain ? "chip chip--on" : "chip"}
               aria-current={d === domain ? "page" : undefined}
             >
@@ -79,7 +79,8 @@ const total = groups.reduce((sum, g) => sum + g.sources.length, 0);
     }
 
     <p class="back-line">
-      <a href="/digest/" class="subhead__action">← 返回简报总览</a>
+      <a href="/domain/" class="subhead__action">← 返回领域索引</a>
+      <a href="/digest/" class="subhead__action">按天看简报 →</a>
     </p>
   </Main>
   <Footer />
@@ -105,6 +106,10 @@ const total = groups.reduce((sum, g) => sum + g.sources.length, 0);
   }
 
   .back-line {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.75rem;
     margin: 3rem 0 0;
     padding-top: 1.5rem;
     border-top: var(--hairline);

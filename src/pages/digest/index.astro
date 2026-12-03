@@ -72,6 +72,9 @@ const archive = groupByMonth(entries);
           <section class="subsection">
             <div class="subhead">
               <h2>本周</h2>
+              <a class="subhead__action" href="/domain/">
+                按领域浏览 →
+              </a>
             </div>
             <p class="micro">
               {week.length} 天 · {weekSources.length} 条引用
@@ -81,7 +84,7 @@ const archive = groupByMonth(entries);
                 <li>
                   <a
                     class={count === 0 ? "chip is-empty" : "chip"}
-                    href={`/digest/domain/${domain}/`}
+                    href={`/domain/${domain}/`}
                   >
                     {label} <span class="badge">{count}</span>
                   </a>

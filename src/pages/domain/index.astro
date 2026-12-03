@@ -1,0 +1,314 @@
+---
+import Layout from "@layouts/Layout.astro";
+import Header from "@components/Header.astro";
+import Footer from "@components/Footer.astro";
+import Main from "@layouts/Main.astro";
+import { SITE, DIGEST_DOMAINS, DIGEST_DOMAIN_LABELS } from "@config";
+import type { DigestDomain } from "@config";
+import {
+  getSortedDigests,
+  entriesForDomain,
+  digestDate,
+} from "@utils/getDigests";
+
+/**
+ * 领域索引：/digest/ 是「按天」的入口，这里是「按领域」的入口。
+ * 每一行对应一条 /domain/<domain>/ 时间线，指标全部从简报内容现算，
+ * 不额外维护一份清单，避免两处数据打架。
+ */
+const COVERAGE: Record<DigestDomain, string> = {
+  angular: "Angular 官方 release（含 next / rc 预发布）与 Angular Blog。",
+  web: "Vue、React、Vite 的版本发布，以及 Chrome for Developers。",
+  ai: "OpenAI、Vercel AI SDK 与 Simon Willison 等模型、工具的动态。",
+  fullstack: "Node.js、Bun、Cloudflare 与 InfoQ Java 的运行时和后端消息。",
+  x: "本地脚本抓取的 X 时间线精选，没有公开 API，随抓随记。",
+};
+
+const entries = await getSortedDigests();
+const latestDate = entries.length > 0 ? digestDate(entries[0]) : "";
+
+const rows = DIGEST_DOMAINS.map((domain, i) => {
+  const groups = entriesForDomain(entries, domain);
+  const total = groups.reduce((sum, group) => sum + group.sources.length, 0);
+  // 条目本身已按日期倒序，直接摊平取前三条即为该领域最新。
+  const latest = groups.flatMap(group => group.sources).slice(0, 3);
+
+  return {
+    domain,
+    label: DIGEST_DOMAIN_LABELS[domain],
+    index: String(i + 1).padStart(2, "0"),
+    coverage: COVERAGE[domain],
+    total,
+    days: groups.length,
+    updated: groups.length > 0 ? digestDate(groups[0].entry) : "",
+    latest,
+  };
+});
+
+const totalSources = rows.reduce((sum, row) => sum + row.total, 0);
+const totalDays = new Set(entries.map(digestDate)).size;
+---
+
+<Layout
+  title={`领域索引 | ${SITE.title}`}
+  description="五个技术领域的简报索引：每个领域收录了多少条、最近更新到哪天，以及最新的几条动态。"
+>
+  <Header activeNav="domain" />
+  <Main
+    pageTitle="领域"
+    pageDesc="每日简报按五个技术领域切开。这里是按领域的入口：每个领域对应一条时间线，收录数量与最近更新都从真实简报里算出来，不是手写清单。"
+  >
+    <div class="stat-row">
+      <div class="stat">
+        <p class="stat__label">Domains</p>
+        <p class="stat__value">{DIGEST_DOMAINS.length}</p>
+      </div>
+      <div class="stat">
+        <p class="stat__label">Cited</p>
+        <p class="stat__value">{totalSources}</p>
+      </div>
+      <div class="stat">
+        <p class="stat__label">Days</p>
+        <p class="stat__value">{totalDays}</p>
+      </div>
+      <div class="stat stat--accent">
+        <p class="stat__label">Latest</p>
+        <p class="stat__value">{latestDate || "—"}</p>
+      </div>
+    </div>
+
+    <ul class="domain-list">
+      {
+        rows.map(row => (
+          <li class="domain-row">
+            <div class="domain-row__head">
+              <span class="domain-row__index">{row.index}</span>
+              <h2 class="domain-row__title">
+                <a href={`/domain/${row.domain}/`}>{row.label}</a>
+              </h2>
+              <span class="domain-row__key">{row.domain}</span>
+              <span class="badge">{row.total}</span>
+              <span class="domain-row__updated">
+                {row.updated ? `最近 ${row.updated}` : "尚无收录"}
+              </span>
+            </div>
+
+            <p class="domain-row__desc">{row.coverage}</p>
+
+            {row.latest.length > 0 && (
+              <ul class="domain-row__latest">
+                {row.latest.map(source => (
+                  <li>
+                    <a
+                      href={source.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="domain-row__link"
+                    >
+                      {source.title}
+                    </a>
+                    <span class="domain-row__meta">
+                      {source.label}
+                      {source.publishedAt &&
+                        ` · ${source.publishedAt.toISOString().slice(0, 10)}`}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <p class="domain-row__foot">
+              <span>
+                {row.days} 天有更新 · 累计 {row.total} 条
+              </span>
+              <a href={`/domain/${row.domain}/`}>查看时间线 →</a>
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="footline">
+      条目由每日抓取生成，引用一律指向原文。
+      <a href="/digest/">回到简报总览</a>
+    </p>
+  </Main>
+  <Footer />
+</Layout>
+
+<style>
+  /* Main 的页头已经有 2.5rem 下留白，这里只补一点点，避免和分割线之间空出一大段 */
+  .stat-row {
+    margin-top: 0.5rem;
+  }
+
+  /*
+   * 全站 .stat-row 是 auto-fit，窄屏会排成 3 + 1，第 4 格后面留一块空格底。
+   * 这里固定成 2 × 2，日期也随视口缩一点，避免 320–400px 下 2026-12-03 撑破单元格。
+   */
+  @media (max-width: 767px) {
+    .stat-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .stat__value {
+    font-size: clamp(1.15rem, 5vw, 1.5rem);
+  }
+
+  .domain-list {
+    margin: 3rem 0 0;
+    padding: 0;
+    border-top: 2px solid var(--ink);
+    list-style: none;
+  }
+
+  .domain-row {
+    padding: 1.75rem 0 1.5rem;
+    border-bottom: var(--hairline);
+  }
+
+  .domain-row__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 0.75rem;
+  }
+
+  .domain-row__index {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: var(--step-eyebrow);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+  }
+
+  .domain-row__title {
+    margin: 0;
+    font-size: var(--step-h2);
+    font-weight: 700;
+    line-height: var(--lh-tight);
+  }
+
+  .domain-row__title a {
+    color: var(--ink);
+    text-decoration: none;
+    transition: color var(--dur) var(--ease);
+  }
+
+  .domain-row__title a:hover,
+  .domain-row__title a:focus-visible {
+    color: var(--accent);
+  }
+
+  .domain-row__key {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step-eyebrow);
+    letter-spacing: 0.1em;
+  }
+
+  .domain-row__updated {
+    margin-left: auto;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step-eyebrow);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.06em;
+  }
+
+  .domain-row__desc {
+    max-width: 44rem;
+    margin: 0.6rem 0 0;
+    color: var(--muted);
+    font-size: var(--step-meta);
+    line-height: 1.7;
+  }
+
+  .domain-row__latest {
+    margin: 1rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .domain-row__latest li {
+    display: grid;
+    gap: 0.1rem 1rem;
+    padding: 0.55rem 0;
+    border-bottom: var(--hairline);
+  }
+
+  .domain-row__latest li:last-child {
+    border-bottom: none;
+  }
+
+  .domain-row__link {
+    color: var(--ink);
+    font-size: var(--step-meta);
+    font-weight: 500;
+    line-height: 1.6;
+    text-decoration-color: var(--accent-rule);
+  }
+
+  .domain-row__link:hover {
+    color: var(--accent);
+  }
+
+  .domain-row__meta {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step-eyebrow);
+    letter-spacing: 0.06em;
+  }
+
+  .domain-row__foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin: 1.1rem 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: var(--step-eyebrow);
+    letter-spacing: 0.06em;
+  }
+
+  .domain-row__foot a {
+    color: var(--accent);
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .domain-row__foot a:hover {
+    color: var(--ink);
+  }
+
+  .footline {
+    margin: 2.5rem 0 0;
+    padding-top: 1.25rem;
+    border-top: var(--hairline);
+    color: var(--muted);
+    font-size: var(--step-meta);
+  }
+
+  .footline a {
+    margin-left: 0.5rem;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: var(--step-eyebrow);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+  }
+
+  .footline a:hover {
+    color: var(--ink);
+  }
+
+  @media (min-width: 768px) {
+    .domain-row__latest li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: baseline;
+    }
+  }
+</style>
