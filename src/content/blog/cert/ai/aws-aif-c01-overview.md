@@ -120,12 +120,7 @@ description: 继 AWS SAA 之后，把 AI 认证这条线接上。这篇是 AWS C
 - AWS 官方博客的 Bedrock / 生成式 AI 系列文章
 
 **本目录内部**
-- `aif-c01-domain-1-ai-ml-fundamentals.md` — 领域一笔记
-- `aif-c01-domain-2-generative-ai.md` — 领域二笔记
-- `aif-c01-domain-3-foundation-models.md` — 领域三笔记
-- `aif-c01-domain-4-responsible-ai.md` — 领域四笔记
-- `aif-c01-domain-5-security-compliance.md` — 领域五笔记
-- `aif-c01-question-bank.md` — 题库与错题记录
+- `/posts/aif-c01-review-and-tijiang/` — 考后复盘：三遍刷题的过程、五个领域的考点清单、题匠的设计取舍
 - `experiments/` — 动手实验代码与记录
 
 ---
@@ -141,7 +136,7 @@ description: 继 AWS SAA 之后，把 AI 认证这条线接上。这篇是 AWS C
 
 ## 附：本目录维护约定
 
-- 每个领域一篇笔记，按考纲顺序命名，便于对照复习。
-- 错题统一记入 `aif-c01-question-bank.md`，标注所属领域与错误原因。
+- 五个领域的笔记合并成复盘文章里的考点清单，不再逐领域建文件。
+- 错题不单独记文件，直接在题匠里刷、按领域看错题本。
 - 实验过程写进 `experiments/`，包含命令、截图说明和踩坑记录。
 - 状态标记：`draft: true` 表示笔记尚未完成，定稿后再改 `false`。
