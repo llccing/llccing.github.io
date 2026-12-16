@@ -168,13 +168,28 @@ const layoutProps = {
                 role="group"
                 aria-label="译文切换"
               >
-                <button class="pill is-active" data-view="translated">
+                <button
+                  type="button"
+                  class="pill is-active"
+                  data-view="translated"
+                  aria-pressed="true"
+                >
                   译文
                 </button>
-                <button class="pill" data-view="original">
+                <button
+                  type="button"
+                  class="pill"
+                  data-view="original"
+                  aria-pressed="false"
+                >
                   原文
                 </button>
-                <button class="pill" data-view="comparison">
+                <button
+                  type="button"
+                  class="pill"
+                  data-view="comparison"
+                  aria-pressed="false"
+                >
                   对照
                 </button>
               </div>
@@ -362,12 +377,12 @@ const layoutProps = {
 
   #translation-container.comparison-mode {
     display: grid;
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 2rem;
   }
   @media (min-width: 1024px) {
     #translation-container.comparison-mode {
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
@@ -484,9 +499,7 @@ const layoutProps = {
     const controls = document.querySelector(".translation-controls");
     if (!controls) return;
 
-    const buttons = Array.from(
-      controls.querySelectorAll<HTMLButtonElement>(".pill")
-    );
+    const buttons = Array.from(controls.querySelectorAll(".pill"));
     const container = document.getElementById("translation-container");
     const translated = document.getElementById("article-translated");
     const original = document.getElementById("article-original");
